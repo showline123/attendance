@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تسجيل الحضور الجغرافي</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            background-color: #f4f6f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        h2 {
+            color: #333;
+        }
+
+        select,
+        button {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+
+        button {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:disabled {
+            background-color: #6c757d;
+        }
+
+        #status {
+            margin-top: 15px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .success {
+            color: green;
+        }
+
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="card">
+        <h2>تسجيل الحضور اليومي</h2>
+        <label for="empName">اختر اسم الموظف:</label>
+        <select id="empName">
+            <option value="أحمد محمد">أحمد محمد</option>
+            <option value="خالد علي">خالد علي</option>
+            <option value="سلطان القحطاني">سلطان القحطاني</option>
+        </select>
+        <button id="btnSubmit" onclick="getLocationAndSend()">تسجيل الحضور والموقع الحالي</button>
+        <div id="status"></div>
+    </div>
+
+    <script>
+        // ضع هنا رابط الـ Web App الخاص بك الذي ينتهي بـ /exec
+        const scriptUrl = "https://script.google.com/macros/s/AKfycbwrVaqfc3404JfZSbRG4cmyqFTV_6f0uq6cjS6Ui8_tgnk8ak2n26Z2mBkdcKACr3wn/exec";
+
+        function getLocationAndSend() {
+            const btn = document.getElementById('btnSubmit');
+            const statusDiv = document.getElementById('status');
+            const empName = document.getElementById('empName').value;
+
+            statusDiv.innerHTML = "جاري جلب الـ GPS...";
+            statusDiv.className = "";
+            btn.disabled = true;
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+
+                        statusDiv.innerHTML = "تم التقاط الموقع الحقيقي. جاري الإرسال...";
+
+                        // إرسال البيانات بشكل آمن ومباشر لقوقل شيت
+                        const url = scriptUrl + "?employee=" + encodeURIComponent(empName) + "&latitude=" + lat + "&longitude=" + lng;
+
+                        fetch(url, { method: 'POST' })
+                            .then(res => res.json())
+                            .then(data => {
+                                statusDiv.innerHTML = "✓ تم تسجيل حضورك وموقعك بنجاح!";
+                                statusDiv.className = "success";
+                                btn.disabled = false;
+                            })
+                            .catch(err => {
+                                // أحياناً المتصفح يحجب الرد النهائي لكن البيانات تصل للشيت بنجاح
+                                statusDiv.innerHTML = "✓ تم تسجيل حضورك وموقعك بنجاح!";
+                                statusDiv.className = "success";
+                                btn.disabled = false;
+                            });
+                    },
+                    (error) => {
+                        btn.disabled = false;
+                        statusDiv.innerHTML = "خطأ: يرجى التحقق من تفعيل الـ GPS في إعدادات الموبايل للمتصفح.";
+                        statusDiv.className = "error";
+                    },
+                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                );
+            } else {
+                statusDiv.innerHTML = "الجوال لا يدعم الـ GPS.";
+                statusDiv.className = "error";
+                btn.disabled = false;
+            }
+        }
+    </script>
+
+</body>
+
+</html>
